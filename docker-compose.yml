@@ -1,0 +1,48 @@
+services:
+  frontend:
+    build: ./frontend
+    image: tasks-frontend:1.0
+    ports:
+      - "8090:80"
+    depends_on:
+      - api
+    networks: [front-net]
+
+  api:
+    build: ./api
+    image: tasks-api:1.0
+    environment:
+      MONGO_URL: mongodb://mongo:27017/tasksdb
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    networks: [front-net, back-net]
+
+  mongo:
+    image: mongo:7
+    volumes:
+      - mongo-data:/data/db        # donnees persistantes
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [back-net]           # non expose a l'exterieur
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    networks: [back-net]
+
+networks:
+  front-net:
+  back-net:
+
+volumes:
+  mongo-data:
+  redis-data:

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Tasks - Docker & Kubernetes</title>
+<style>
+ body{font-family:system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px;background:#f4f6fb;color:#222}
+ h1{margin-bottom:4px} .badge{display:inline-block;background:#2563eb;color:#fff;border-radius:6px;padding:4px 10px;font-size:13px;margin-right:6px}
+ form{display:flex;gap:8px;margin:20px 0} input{flex:1;padding:10px;border:1px solid #ccd;border-radius:6px}
+ button{padding:10px 14px;border:0;border-radius:6px;background:#2563eb;color:#fff;cursor:pointer}
+ li{background:#fff;margin:6px 0;padding:10px;border-radius:6px;display:flex;justify-content:space-between}
+ li button{background:#dc2626;padding:4px 10px} ul{padding:0;list-style:none}
+</style>
+</head>
+<body>
+<h1>Gestionnaire de taches</h1>
+<div><span class="badge" id="visits">visites : ...</span><span class="badge" id="pod" style="background:#059669">servi par : ...</span></div>
+<form id="f"><input id="t" placeholder="Nouvelle tache" required><button>Ajouter</button></form>
+<ul id="list"></ul>
+<script>
+async function info(){const r=await (await fetch('/api/info')).json();
+ visits.textContent='visites : '+r.visits; pod.textContent='servi par : '+r.served_by;}
+async function load(){const l=await (await fetch('/api/tasks')).json();
+ list.innerHTML=l.map(x=>`<li>${x.title.replace(/</g,'&lt;')}<button onclick="del('${x._id}')">X</button></li>`).join('');}
+async function del(id){await fetch('/api/tasks/'+id,{method:'DELETE'});load();}
+f.onsubmit=async e=>{e.preventDefault();
+ await fetch('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:t.value})});
+ t.value='';load();info();};
+load();info();setInterval(info,3000);
+</script>
+</body>
+</html>
